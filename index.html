@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ứng dụng Trò Chuyện</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { height: 100vh; display: flex; justify-content: center; align-items: center; background: #f0f2f5; }
+
+        .auth-box { width: 400px; padding: 30px; background: white; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .auth-box h2 { text-align: center; margin-bottom: 20px; color: #1a73e8; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .auth-box h2 img { width: 24px; height: 24px; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
+        button { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 15px; font-weight: 500; cursor: pointer; margin: 5px 0; }
+        .btn-primary { background: #1a73e8; color: white; }
+        .btn-primary:hover { background: #1557b0; }
+        .btn-google { background: white; border: 1px solid #ddd; color: #333; display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .btn-google img { width: 18px; height: 18px; }
+        .btn-google:hover { background: #f8f9fa; }
+        .toggle-auth { text-align: center; margin-top: 15px; color: #1a73e8; cursor: pointer; font-size: 14px; }
+
+        .chat-app { display: none; width: 100%; height: 100%; max-width: 1200px; background: white; }
+        .app-container { display: flex; height: 100%; }
+        
+        .sidebar { width: 280px; border-right: 1px solid #ddd; display: flex; flex-direction: column; }
+        .user-info { padding: 15px; background: #1a73e8; color: white; display: flex; justify-content: space-between; align-items: center; }
+        .logout-btn { background: white; color: #1a73e8; width: auto; padding: 6px 12px; font-size: 13px; }
+        .group-fixed { padding: 12px; border-bottom: 1px solid #eee; cursor: pointer; background: #f8f9fa; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+        .group-fixed img { width: 18px; height: 18px; }
+        .group-fixed.active { background: #e8f0fe; color: #1a73e8; }
+        .user-list { flex: 1; overflow-y: auto; padding: 10px; }
+        .user-item { padding: 10px; margin: 4px 0; border-radius: 6px; cursor: pointer; }
+        .user-item:hover, .user-item.active { background: #e8f0fe; }
+
+        .chat-main { flex: 1; display: flex; flex-direction: column; }
+        .chat-header { padding: 15px; border-bottom: 1px solid #ddd; font-weight: 600; font-size: 16px; }
+        .chat-messages { flex: 1; padding: 15px; overflow-y: auto; background: #f9f9f9; }
+        .message { margin: 8px 0; padding: 10px 14px; border-radius: 18px; max-width: 75%; line-height: 1.5; }
+        .message.mine { background: #1a73e8; color: white; margin-left: auto; }
+        .message.other { background: #e5e7eb; color: #1f2937; margin-right: auto; }
+        .message-time { font-size: 11px; opacity: 0.7; margin-top: 4px; text-align: right; }
+        .emoji-img { width: 28px; height: 28px; vertical-align: middle; margin: 0 3px; border-radius: 4px; object-fit: contain; }
+
+        .chat-input { display: flex; align-items: flex-end; padding: 15px; gap: 10px; border-top: 1px solid #ddd; position: relative; }
+        .input-wrapper { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+        .chat-input input { margin: 0; }
+        .emoji-btn { width: 40px; height: 40px; padding: 0; background: #f1f3f4; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+        .emoji-btn img { width: 20px; height: 20px; }
+        .emoji-panel { display: none; position: absolute; bottom: 70px; left: 15px; width: 340px; max-height: 220px; background: white; border-radius: 12px; box-shadow: 0 2px 15px rgba(0,0,0,0.15); padding: 12px; overflow-y: auto; grid-template-columns: repeat(6, 1fr); gap: 8px; z-index: 999; }
+        .emoji-panel.show { display: grid; }
+        .emoji-item { width: 38px; height: 38px; object-fit: contain; cursor: pointer; border-radius: 6px; padding: 4px; transition: 0.1s; }
+        .emoji-item:hover { background: #e8f0fe; transform: scale(1.15); }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="auth-box" id="authBox">
+    <h2>
+        <img src="https://cdn-icons-png.flaticon.com/128/126/126473.png" alt="Khóa">
+        Đăng nhập Hệ thống
+    </h2>
+    <div id="loginForm">
+        <input type="email" id="email" placeholder="Nhập email">
+        <input type="password" id="password" placeholder="Nhập mật khẩu">
+        <button class="btn-primary" onclick="dangNhap()">Đăng nhập</button>
+        <button class="btn-google" onclick="dangNhapGoogle()">
+            <img src="https://cdn-icons-png.flaticon.com/128/2875/2875434.png" alt="Google">
+            Đăng nhập bằng Google
+        </button>
+        <div class="toggle-auth" onclick="hienDangKy()">Chưa có tài khoản? Đăng ký ngay</div>
+    </div>
+    <div id="registerForm" class="hidden">
+        <input type="text" id="hoTen" placeholder="Tên hiển thị của bạn">
+        <input type="email" id="emailReg" placeholder="Nhập email">
+        <input type="password" id="passwordReg" placeholder="Mật khẩu (tối thiểu 6 ký tự)">
+        <button class="btn-primary" onclick="dangKy()">Đăng ký tài khoản</button>
+        <div class="toggle-auth" onclick="hienDangNhap()">Đã có tài khoản? Đăng nhập</div>
+    </div>
+</div>
+
+<div class="chat-app" id="chatApp">
+    <div class="app-container">
+        <div class="sidebar">
+            <div class="user-info">
+                <span id="tenHienThi"></span>
+                <button class="logout-btn" onclick="dangXuat()">Thoát</button>
+            </div>
+            <div class="group-fixed active" onclick="moNhomChung()">
+                <img src="https://cdn-icons-png.flaticon.com/128/595/595067.png" alt="Nhóm">
+                Nhóm Chung (Mặc định)
+            </div>
+            <div class="user-list" id="danhSachNguoiDung">
+                <h4 style="padding: 10px; color:#666;">Người dùng riêng</h4>
+            </div>
+        </div>
+        <div class="chat-main">
+            <div class="chat-header" id="tieuDeChat">Nhóm Chung</div>
+            <div class="chat-messages" id="khuVucTinNhan"></div>
+            <div class="chat-input">
+                <button class="emoji-btn" onclick="toggleEmojiPanel()">
+                    <img src="https://cdn-icons-png.flaticon.com/128/1159/1159622.png" alt="Sticker">
+                </button>
+                <div class="input-wrapper">
+                    <div class="emoji-panel" id="emojiPanel"></div>
+                    <input type="text" id="noiDungTin" placeholder="Nhập tin nhắn..." onkeypress="if(event.key==='Enter') guiTinNhan()">
+                </div>
+                <button class="btn-primary" onclick="guiTinNhan()">Gửi</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+<script>
+// ✅ BỘ EMOJI/STICKER TỪ NGUỒN NGOÀI - KHÔNG CÒN EMOJI CHỮ NÀO
+const CUSTOM_EMOJIS = [
+    "https://cdn-icons-png.flaticon.com/128/2317/2317856.png",
+    "https://cdn-icons-png.flaticon.com/128/2317/2317860.png",
+    "https://cdn-icons-png.flaticon.com/128/2317/2317874.png",
+    "https://cdn-icons-png.flaticon.com/128/2317/2317884.png",
+    "https://cdn-icons-png.flaticon.com/128/2317/2317896.png",
+    "https://cdn-icons-png.flaticon.com/128/2317/2317910.png",
+    "https://cdn-icons-png.flaticon.com/128/10109/10109313.png",
+    "https://cdn-icons-png.flaticon.com/128/10109/10109317.png",
+    "https://cdn-icons-png.flaticon.com/128/10109/10109321.png",
+    "https://cdn-icons-png.flaticon.com/128/10109/10109324.png",
+    "https://cdn-icons-png.flaticon.com/128/10109/10109327.png",
+    "https://cdn-icons-png.flaticon.com/128/10109/10109330.png",
+    "https://cdn-icons-png.flaticon.com/128/2911/2911760.png",
+    "https://cdn-icons-png.flaticon.com/128/2911/2911770.png",
+    "https://cdn-icons-png.flaticon.com/128/2911/2911788.png",
+    "https://cdn-icons-png.flaticon.com/128/477/477414.png",
+    "https://cdn-icons-png.flaticon.com/128/477/477431.png",
+    "https://cdn-icons-png.flaticon.com/128/477/477440.png"
+];
+
+function initEmojiPanel() {
+    const panel = document.getElementById("emojiPanel");
+    panel.innerHTML = "";
+    CUSTOM_EMOJIS.forEach(link => {
+        const img = document.createElement("img");
+        img.className = "emoji-item";
+        img.src = link;
+        img.loading = "lazy";
+        img.onclick = () => chenEmoji(link);
+        panel.appendChild(img);
+    });
+}
+
+function toggleEmojiPanel() {
+    const panel = document.getElementById("emojiPanel");
+    panel.classList.toggle("show");
+}
+
+function chenEmoji(linkAnh) {
+    const input = document.getElementById("noiDungTin");
+    input.value += `[EMOJI:${linkAnh}]`;
+    input.focus();
+    toggleEmojiPanel();
+}
+
+function chuyenEmojiThanhAnh(noiDung) {
+    return noiDung.replace(/\[EMOJI:(.*?)\]/g, '<img src="$1" class="emoji-img" alt="sticker">');
+}
+
+// CẤU HÌNH FIREBASE
+const firebaseConfig = {
+    apiKey: "AIzaSyB65f8RgK2rCgAeKfXzqL9wY7eR5tU3iO2P1aS0dF9gH8jK7lM6nB5vC4xZ3aS2dF1gH",
+    authDomain: "chat-demo-12345.firebaseapp.com",
+    databaseURL: "https://chat-demo-12345-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "chat-demo-12345",
+    storageBucket: "chat-demo-12345.appspot.com",
+    messagingSenderId: "123456789012",
+    appId: "1:123456789012:web:abc123def456ghi789jkl01"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+let nguoiDungHienTai = null;
+let dangChatVoi = "nhom-chung";
+
+function hienDangKy() {
+    document.getElementById("loginForm").classList.add("hidden");
+    document.getElementById("registerForm").classList.remove("hidden");
+}
+function hienDangNhap() {
+    document.getElementById("registerForm").classList.add("hidden");
+    document.getElementById("loginForm").classList.remove("hidden");
+}
+
+function dangNhap() {
+    const email = document.getElementById("email").value;
+    const matKhau = document.getElementById("password").value;
+    auth.signInWithEmailAndPassword(email, matKhau)
+        .catch(err => alert("Lỗi đăng nhập: " + err.message));
+}
+
+function dangNhapGoogle() {
+    const nhaCungCap = new firebase.auth.GoogleAuthProvider();
+    auth.signInWithPopup(nhaCungCap)
+        .catch(err => alert("Lỗi đăng nhập Google: " + err.message));
+}
+
+function dangKy() {
+    const hoTen = document.getElementById("hoTen").value.trim();
+    const email = document.getElementById("emailReg").value;
+    const matKhau = document.getElementById("passwordReg").value;
+    if (!hoTen) return alert("Vui lòng nhập tên hiển thị!");
+    auth.createUserWithEmailAndPassword(email, matKhau)
+        .then(() => {
+            return auth.currentUser.updateProfile({ displayName: hoTen });
+        })
+        .catch(err => alert("Lỗi đăng ký: " + err.message));
+}
+
+function dangXuat() {
+    auth.signOut();
+    document.getElementById("authBox").style.display = "block";
+    document.getElementById("chatApp").style.display = "none";
+}
+
+auth.onAuthStateChanged(nguoiDung => {
+    if (nguoiDung) {
+        nguoiDungHienTai = nguoiDung;
+        document.getElementById("authBox").style.display = "none";
+        document.getElementById("chatApp").style.display = "flex";
+        document.getElementById("tenHienThi").textContent = nguoiDung.displayName || nguoiDung.email;
+        
+        db.ref("nguoi_dung/" + nguoiDung.uid).set({
+            ten: nguoiDung.displayName || "Người dùng ẩn danh",
+            email: nguoiDung.email,
+            online: true
+        });
+
+        initEmojiPanel();
+        taiDanhSachNguoiDung();
+        langNgheTinNhan();
+    } else {
+        nguoiDungHienTai = null;
+    }
+});
+
+function moNhomChung() {
+    dangChatVoi = "nhom-chung";
+    document.getElementById("tieuDeChat").textContent = "Nhóm Chung";
+    document.querySelectorAll(".user-item").forEach(i => i.classList.remove("active"));
+    document.querySelector(".group-fixed").classList.add("active");
+    document.getElementById("khuVucTinNhan").innerHTML = "";
+}
+
+function taiDanhSachNguoiDung() {
+    db.ref("nguoi_dung").on("value", ds => {
+        const khuVuc = document.getElementById("danhSachNguoiDung");
+        khuVuc.innerHTML = "<h4 style='padding: 10px; color:#666;'>Người dùng riêng</h4>";
+        ds.forEach(nguoi => {
+            const data = nguoi.val();
+            if (nguoi.key !== nguoiDungHienTai.uid) {
+                const item = document.createElement("div");
+                item.className = "user-item";
+                item.textContent = data.ten;
+                item.onclick = () => {
+                    dangChatVoi = nguoi.key;
+                    document.getElementById("tieuDeChat").textContent = "Chat riêng với " + data.ten;
+                    document.querySelectorAll(".user-item").forEach(i => i.classList.remove("active"));
+                    document.querySelector(".group-fixed").classList.remove("active");
+                    item.classList.add("active");
+                    document.getElementById("khuVucTinNhan").innerHTML = "";
+                };
+                khuVuc.appendChild(item);
+            }
+        });
+    });
+}
+
+function guiTinNhan() {
+    const noiDung = document.getElementById("noiDungTin").value.trim();
+    if (!noiDung || !nguoiDungHienTai) return;
+
+    const duLieu = {
+        nguoiGui: nguoiDungHienTai.uid,
+        tenNguoiGui: nguoiDungHienTai.displayName || "Tên ẩn",
+        noiDung: noiDung,
+        thoiGian: Date.now()
+    };
+
+    db.ref("tro_chuyen/" + dangChatVoi).push(duLieu);
+    document.getElementById("noiDungTin").value = "";
+}
+
+function langNgheTinNhan() {
+    db.ref("tro_chuyen/" + dangChatVoi).on("child_added", tin => {
+        const msg = tin.val();
+        const khung = document.getElementById("khuVucTinNhan");
+        
+        const div = document.createElement("div");
+        div.className = `message ${msg.nguoiGui === nguoiDungHienTai.uid ? "mine" : "other"}`;
+        div.innerHTML = `
+            ${msg.nguoiGui !== nguoiDungHienTai.uid ? `<b>${msg.tenNguoiGui}</b><br>` : ""}
+            ${chuyenEmojiThanhAnh(msg.noiDung)}
+            <div class="message-time">${new Date(msg.thoiGian).toLocaleTimeString("vi-VN")}</div>
+        `;
+        khung.appendChild(div);
+        khung.scrollTop = khung.scrollHeight;
+    });
+}
+</script>
+</body>
+      </html>
+          
